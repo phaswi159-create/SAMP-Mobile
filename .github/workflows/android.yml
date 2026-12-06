@@ -35,7 +35,7 @@ jobs:
           git submodule update --init --recursive
 
       - name: Fix dependencies
-        run: |
+        run: |sed -i 's/playerTabList.h/playerTablist.h/g' source/app/src/main/cpp/samp/gui/gui.h
           sed -i '/mint\.splunk\.com/d' source/build.gradle
           sed -i 's/PRDownloader:1.0.1/PRDownloader:1.0.2/g' source/app/build.gradle
 

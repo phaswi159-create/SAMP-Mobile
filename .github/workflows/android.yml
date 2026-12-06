@@ -2,6 +2,7 @@
 
 
 
+
 name: Build GTA 2.11 APK
 
 on:
@@ -31,19 +32,23 @@ jobs:
         run: |
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;26.2.11394342" "cmake;3.22.1"
 
+      - name: Extract project ZIP
+        run: |
+          mkdir -p extracted
+          unzip -q SAMP-Mobile-GTA-2.11.zip -d extracted
+
       - name: Find Android project
         id: project
-        shell: bash
         run: |
-          FILE=$(find . -type f \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit)
+          FILE=$(find extracted -type f \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit)
           if [ -z "$FILE" ]; then
-            echo "ไม่พบ settings.gradle หรือ settings.gradle.kts"
-            find . -maxdepth 4 -type f | head -200
+            echo "ไม่พบไฟล์ Gradle ใน ZIP"
+            find extracted -maxdepth 5 -type f | head -200
             exit 1
           fi
           DIR=$(dirname "$FILE")
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
-          echo "พบโปรเจกต์ที่: $DIR"
+          echo "พบโปรเจกต์ที่ $DIR"
 
       - name: Setup Gradle 8.13
         uses: gradle/actions/setup-gradle@v4
@@ -57,5 +62,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: GTA-2.11-APK
-          path: "**/app/build/outputs/apk/debug/*.apk"
+          path: extracted/**/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

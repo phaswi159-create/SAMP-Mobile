@@ -1,6 +1,7 @@
 
 
 
+
 name: Build GTA 2.10 APK
 
 on:
@@ -36,11 +37,11 @@ jobs:
           cd source
           git submodule update --init --recursive
 
-      - name: Fix Maven repository
+      - name: Fix dependencies
         run: |
           sed -i '/mint\.splunk\.com/d' source/build.gradle
-          echo "ตรวจสอบ Maven repositories"
-          grep -nE 'jitpack|mint.splunk|mavenCentral' source/build.gradle
+          sed -i 's/PRDownloader:1.0.1/PRDownloader:1.0.2/g' source/app/build.gradle
+          grep 'PRDownloader' source/app/build.gradle
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4

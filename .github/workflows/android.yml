@@ -35,12 +35,16 @@ jobs:
           git submodule update --init --recursive
 
       - name: Fix dependencies
+        shell: bash
         run: |
+          set -e
           ROOT=$(find source -maxdepth 3 -type f -name "build.gradle" | head -n 1)
           APP=$(find source -type f -path "*/app/build.gradle" | head -n 1)
+
           if [ -n "$ROOT" ]; then
             sed -i '/mint\.splunk\.com/d' "$ROOT"
           fi
+
           if [ -n "$APP" ]; then
             sed -i 's/PRDownloader:1.0.1/PRDownloader:1.0.2/g' "$APP"
           fi
@@ -49,30 +53,31 @@ jobs:
         shell: bash
         run: |
           set -e
+
           CPP="source/app/src/main/cpp/samp"
           WIDGETS="$CPP/samp_widgets"
-          mkdir -p "$WIDGETS" "$CPP/dialogs"
+
+          mkdir -p "$WIDGETS"
 
           HEADER=$(find source -type f -iname 'playerTablist.h' -not -path '*/.git/*' -print -quit)
+
           if [ -z "$HEADER" ]; then
             echo "ERROR: ไม่พบ playerTablist.h"
             find source -iname '*playertab*'
             exit 1
           fi
+
           cp "$HEADER" "$WIDGETS/playerTablist.h"
 
-          DIALOG=$(find source -type f -iname 'tablistwidget.h' -not -path '*/.git/*' -print -quit)
-          if [ -z "$DIALOG" ]; then
-            echo "ERROR: ไม่พบ tablistwidget.h"
-            find source -iname '*tablist*'
-            exit 1
-          fi
-          cp "$DIALOG" "$CPP/dialogs/tablistwidget.h"
+          sed -i 's|dialogs/tablistwidget.h|gui/samp_widgets/dialogs/tablistwidget.h|g' "$WIDGETS/playerTablist.h"
 
           sed -i 's/playerTabList\.h/playerTablist.h/g' "$CPP/gui/gui.h"
 
+          rm -f "$CPP/dialogs/tablistwidget.h"
+
           test -f "$WIDGETS/playerTablist.h"
-          test -f "$CPP/dialogs/tablistwidget.h"
+
+          echo "แก้ไข PlayerTabList แล้ว"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4

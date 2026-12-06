@@ -1,91 +1,24 @@
-
-name: Build GTA 2.11 APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - GTA-2.11
-
-jobs:
-  build:
-    runs-on: ubuntu-24.04
-
-    steps:
-      - name: Checkout workflow
-        uses: actions/checkout@v4
-
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Install Android SDK packages
-        run: |
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.2.11394342" "cmake;3.22.1"
-
-      - name: Download GTA 2.11 source
-        run: |
-          git clone --recurse-submodules --single-branch --branch GTA-2.11 https://github.com/kuzia15/SAMP-Mobile.git source
-          cd source
-          git submodule update --init --recursive
-
       - name: Fix dependencies
-        run: |
-          sed -i '/mint\.splunk\.com/d' source/build.gradle
-          sed -i 's/PRDownloader:1.0.1/PRDownloader:1.0.2/g' source/app/build.gradle
-
-      - name: Fix PlayerTabList headers
         shell: bash
         run: |
           set -e
 
-          CPP="source/app/src/main/cpp/samp"
-          WIDGETS="$CPP/samp_widgets"
-          TARGET="$WIDGETS/playerTablist.h"
+          echo "ตรวจสอบไฟล์ Gradle"
 
-          mkdir -p "$WIDGETS"
+          find source -maxdepth 4 -type f \( -name "build.gradle" -o -name "build.gradle.kts" \)
 
-          HEADER=$(find source -type f -iname 'playerTablist.h' -not -path '*/.git/*' -print -quit)
+          ROOT=$(find source -maxdepth 3 -type f -name "build.gradle" | head -n 1)
 
-          if [ -z "$HEADER" ]; then
-            HEADER=$(find source -type f -iname 'playerTabList.h' -not -path '*/.git/*' -print -quit)
+          if [ -n "$ROOT" ]; then
+            sed -i '/mint\.splunk\.com/d' "$ROOT"
+          else
+            echo "ไม่พบไฟล์ build.gradle ระดับโปรเจกต์"
           fi
 
-          if [ -z "$HEADER" ]; then
-            echo "ERROR: ไม่พบไฟล์ PlayerTabList header"
-            find source -iname '*playertab*'
-            exit 1
+          APP=$(find source -type f -path "*/app/build.gradle" | head -n 1)
+
+          if [ -n "$APP" ]; then
+            sed -i 's/PRDownloader:1.0.1/PRDownloader:1.0.2/g' "$APP"
+          else
+            echo "ไม่พบ app/build.gradle"
           fi
-
-          SOURCE_DIR=$(dirname "$HEADER")
-          cp -a "$SOURCE_DIR/." "$WIDGETS/"
-
-          if [ ! -f "$TARGET" ]; then
-            cp "$HEADER" "$TARGET"
-          fi
-
-          sed -i 's/playerTabList\.h/playerTablist.h/g' "$CPP/gui/gui.h"
-
-          echo "ตรวจสอบไฟล์ PlayerTabList"
-          ls -la "$WIDGETS"
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.13'
-
-      - name: Build APK
-        run: |
-          gradle -p source assembleDebug --no-daemon
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: GTA-2.11-APK
-          path: source/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error

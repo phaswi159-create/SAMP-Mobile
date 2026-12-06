@@ -1,5 +1,6 @@
 
 
+
 name: Build GTA 2.10 APK
 
 on:
@@ -35,16 +36,11 @@ jobs:
           cd source
           git submodule update --init --recursive
 
-      - name: Find Android project
-        id: project
+      - name: Fix Maven repository
         run: |
-          FILE=$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
-          if [ -z "$FILE" ]; then
-            echo "ไม่พบ Gradle project"
-            exit 1
-          fi
-          DIR=$(dirname "$FILE")
-          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          sed -i '/mint\.splunk\.com/d' source/build.gradle
+          echo "ตรวจสอบ Maven repositories"
+          grep -nE 'jitpack|mint.splunk|mavenCentral' source/build.gradle
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -53,11 +49,11 @@ jobs:
 
       - name: Build APK
         run: |
-          gradle -p "${{ steps.project.outputs.dir }}" assembleDebug --no-daemon
+          gradle -p source assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: GTA-2.10-APK
-          path: source/**/build/outputs/apk/debug/*.apk
+          path: source/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

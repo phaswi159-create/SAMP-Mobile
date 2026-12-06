@@ -1,5 +1,6 @@
 
 
+
 name: Build GTA 2.11 APK
 
 on:
@@ -35,8 +36,9 @@ jobs:
           gradle-version: '8.13'
 
       - name: Build Debug APK
-        working-directory: SAMP-Mobile
-        run: gradle assembleDebug --no-daemon
+        run: |
+          find . -name settings.gradle.kts -o -name settings.gradle
+          gradle -p SAMP-Mobile assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

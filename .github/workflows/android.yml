@@ -1,4 +1,5 @@
 
+
 name: Build GTA 2.10 APK
 
 on:
@@ -34,10 +35,14 @@ jobs:
           cd source
           git submodule update --init --recursive
 
-      - name: Fix dependencies
-        run: |sed -i 's/playerTabList.h/playerTablist.h/g' source/app/src/main/cpp/samp/gui/gui.h
+      - name: Fix dependencies and source
+        run: |
           sed -i '/mint\.splunk\.com/d' source/build.gradle
           sed -i 's/PRDownloader:1.0.1/PRDownloader:1.0.2/g' source/app/build.gradle
+          sed -i 's/playerTabList.h/playerTablist.h/g' source/app/src/main/cpp/samp/gui/gui.h
+
+          echo "ตรวจสอบไฟล์:"
+          grep 'playerTablist.h' source/app/src/main/cpp/samp/gui/gui.h
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4

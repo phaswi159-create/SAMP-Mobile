@@ -1,5 +1,5 @@
 
-name: Build GTA 2.11 APK
+name: Build GTA 2.10 APK
 
 on:
   workflow_dispatch:
@@ -33,10 +33,10 @@ jobs:
             "ndk;26.2.11394342" \
             "cmake;3.22.1"
 
-      - name: Download GTA 2.11 source
+      - name: Download GTA 2.10 source
         run: |
           git clone \
-            --branch GTA-2.11 \
+            --branch GTA-2.10 \
             --single-branch \
             --recurse-submodules \
             https://github.com/kuzia15/SAMP-Mobile.git source
@@ -45,46 +45,25 @@ jobs:
         shell: bash
         run: |
           set -e
-          find source -type f \( -name "*.gradle" -o -name "*.gradle.kts" \) \
-            -exec sed -i '/mint\.splunk\.com/d' {} +
 
-      - name: Fix PlayerTabList header
-        shell: bash
-        run: |
-          set -e
-          CPP="source/app/src/main/cpp/samp"
-          FILE=$(find "$CPP" -type f -iname 'playerTablist.h' -print -quit)
+          sed -i '/mint\.splunk\.com/d' source/build.gradle
 
-          if [ -n "$FILE" ]; then
-            mkdir -p "$CPP/gui/samp_widgets"
-            cp "$FILE" "$CPP/gui/samp_widgets/playerTabList.h"
-          else
-            echo "ไม่พบ playerTablist.h"
-            find "$CPP" -iname '*playerTab*'
-            exit 1
-          fi
+          sed -i "/mavenCentral()/a\\        maven { url 'https://maven.scijava.org/content/repositories/public' }" source/build.gradle
 
-      - name: Fix TabListWidget duplicate
-        shell: bash
-        run: |
-          set -e
-          CPP="source/app/src/main/cpp/samp"
+          sed -i 's/PRDownloader:1.0.1/PRDownloader:1.0.2/g' source/app/build.gradle
 
-          find "$CPP/dialogs" -type f -iname 'tablistwidget.h' -delete 2>/dev/null || true
-
-          find "$CPP" -type f -iname 'playerTablist.h' -exec \
-            sed -i 's|dialogs/tablistwidget.h|samp_widgets/dialogs/tablistwidget.h|g' {} +
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+          echo "ตรวจสอบ PRDownloader:"
+          grep 'PRDownloader' source/app/build.gradle
 
       - name: Build APK
         run: |
-          gradle -p source assembleDebug --no-daemon
+          cd source
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: GTA-2.11-APK
+          name: GTA-2.10-APK
           path: source/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error

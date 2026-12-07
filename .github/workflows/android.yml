@@ -30,16 +30,17 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Accept Android licenses
-        run: yes | sdkmanager --licenses || true
+        run: yes | sdkmanager --licenses >/dev/null || true
 
       - name: Build APK
-        run: gradle -p source assembleDebug --no-daemon
+        run: |
+        
+          chmod +x gralew
+          ./gralew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: SAMP-Mobile-GTA-2.11
-          path: |
-            **/build/outputs/apk/debug/*.apk
+          path: "**/build/outputs/apk/debug/*.apk"
           if-no-files-found: warn

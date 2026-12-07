@@ -31,10 +31,9 @@ jobs:
 
       - name: Accept Android licenses
         run: yes | sdkmanager --licenses >/dev/null || true
-
+        
       - name: Build APK
         run: |
-          
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           

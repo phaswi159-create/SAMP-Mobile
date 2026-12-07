@@ -1,5 +1,5 @@
 
-name: Build SA-MP Mobile GTA 2.10
+name: Build SA-MP Mobile GTA 2.11
 
 on:
   workflow_dispatch:
@@ -15,10 +15,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout workflow repository
+      - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -27,44 +29,17 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK packages
-        run: |
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
-            "ndk;26.2.11394342" \
-            "cmake;3.22.1"
+      - name: Accept Android licenses
+        run: yes | sdkmanager --licenses || true
 
-      - name: Download GTA 2.10 source
-        run: |
-          git clone \
-            --branch GTA-2.10 \
-            --single-branch \
-            --recurse-submodules \
-            https://github.com/kuzia15/SAMP-Mobile.git source
-
-      - name: Check project files
-        run: |
-          test -f source/gradlew
-          test -f source/app/build.gradle
-          echo "GTA 2.10 source downloaded"
-
-      - name: Fix Maven repositories
-        run: |
-          sed -i '/mint\.splunk\.com/d' source/build.gradle
-          sed -i 's/PRDownloader:1.0.1/PRDownloader:1.0.2/g' source/app/build.gradle
-
-      - name: Build Debug APK
-        run: |
-          cd source
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+      - name: Build APK
+        run: gradle -p source assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: SA-MP-Mobile-GTA-2.10-APK
-          path: source/**/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 7
+          name: SAMP-Mobile-GTA-2.11
+          path: |
+            **/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn

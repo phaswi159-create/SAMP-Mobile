@@ -34,9 +34,10 @@ jobs:
 
       - name: Build APK
         run: |
-        
-          chmod +x gralew
-          ./gralew assembleDebug --no-daemon
+          
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
